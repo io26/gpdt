@@ -209,10 +209,7 @@ func main() {
 		d.st.SMU = smu.Version
 		log.Printf("tdp: %s, SMU %s", smu.CPU, smu.Version)
 	}
-	if d.fan, err = NewFan(); err != nil {
-		d.st.FanError = err.Error()
-		log.Printf("fan: %v", err)
-	}
+	d.fan = NewFan()
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
