@@ -11,9 +11,13 @@ Small daemon for the **GPD Win Mini 2025** (and other Rembrandt/Phoenix/Hawk/Str
 make && sudo make install     # builds, installs to /usr/local/bin, enables gpdt.service
 ```
 
-Open http://127.0.0.1:8484. Settings are saved to `/etc/gpdt.json`.
+This also installs a desktop entry and icon, so **gpdt** shows up in your app menu (Settings).
+Launching `gpdt` opens the UI (http://127.0.0.1:8484) in your default browser. If the service isn't
+running, it starts it first via `systemctl` (polkit may ask for your password).
+Settings are saved to `/etc/gpdt.json`.
 
-Flags: `-listen`, `-config`, `-reapply` (TDP re-apply interval).
+Flags: `-daemon` (run the background service; used by `gpdt.service`), `-listen`, `-config`,
+`-reapply` (TDP re-apply interval).
 
 ## Notes
 

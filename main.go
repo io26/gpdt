@@ -20,6 +20,9 @@ import (
 //go:embed web/index.html
 var indexHTML []byte
 
+//go:embed gpdt.svg
+var iconSVG []byte
+
 const histLen = 180 // seconds of history kept for the UI graphs
 
 type Sample struct {
@@ -187,7 +190,12 @@ func main() {
 	listen := flag.String("listen", "127.0.0.1:8484", "web UI address")
 	cfgPath := flag.String("config", "/etc/gpdt.json", "config file")
 	reapply := flag.Duration("reapply", 3*time.Second, "TDP re-apply interval")
+	daemon := flag.Bool("daemon", false, "run the daemon (no browser/launcher logic)")
 	flag.Parse()
+
+	if !*daemon && launcher(*listen) {
+		return
+	}
 
 	d := &Daemon{cfgPath: *cfgPath, cfg: LoadConfig(*cfgPath), sens: NewSensors(), dirty: make(chan struct{}, 1), fanPct: -1}
 
@@ -210,6 +218,10 @@ func main() {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(indexHTML)
+	})
+	mux.HandleFunc("GET /icon.svg", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(iconSVG)
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r, *listen) {

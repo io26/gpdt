@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2530"/>
+      <stop offset="1" stop-color="#0d0f12"/>
+    </linearGradient>
+    <linearGradient id="arc" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#4f9cff"/>
+      <stop offset=".6" stop-color="#4f9cff"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="55.5" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <!-- gauge track + value (270° sweep, from bottom-left to bottom-right) -->
+  <path d="M74.3 181.7 A76 76 0 1 1 181.7 181.7" fill="none" stroke="#232830" stroke-width="16" stroke-linecap="round"/>
+  <path d="M74.3 181.7 A76 76 0 1 1 204 128" fill="none" stroke="url(#arc)" stroke-width="16" stroke-linecap="round"/>
+  <!-- fan -->
+  <g fill="#e6e8eb">
+    <path id="blade" d="M128 128 C120 104 124 82 144 76 C160 72 168 86 160 98 C152 110 138 116 128 128 Z"/>
+    <use href="#blade" transform="rotate(120 128 128)"/>
+    <use href="#blade" transform="rotate(240 128 128)"/>
+  </g>
+  <circle cx="128" cy="128" r="11" fill="#0d0f12" stroke="#e6e8eb" stroke-width="5"/>
+</svg>
