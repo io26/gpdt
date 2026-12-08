@@ -1,0 +1,12 @@
+[Unit]
+Description=gpdt - TDP and fan control for GPD Win Mini
+After=multi-user.target
+
+[Service]
+ExecStartPre=-/usr/bin/modprobe gpd_fan
+ExecStart=/usr/local/bin/gpdt -listen 127.0.0.1:8484 -config /etc/gpdt.json
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
