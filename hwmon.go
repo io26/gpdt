@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // findHwmon returns the hwmon dir whose name matches one of names.
@@ -40,10 +41,41 @@ func writeInt(path string, v int) error {
 
 type Sensors struct {
 	cpu, gpu string
+
+	// RAPL package-0 energy counter (what btop/turbostat show as CPU power).
+	raplPrev uint64
+	raplMax  uint64
+	raplT    time.Time
 }
 
+const raplDir = "/sys/class/powercap/intel-rapl:0"
+
 func NewSensors() *Sensors {
-	return &Sensors{cpu: findHwmon("k10temp"), gpu: findHwmon("amdgpu")}
+	s := &Sensors{cpu: findHwmon("k10temp"), gpu: findHwmon("amdgpu")}
+	if v, err := readInt(filepath.Join(raplDir, "max_energy_range_uj")); err == nil {
+		s.raplMax = uint64(v)
+	}
+	return s
+}
+
+// RaplW returns average CPU package power since the previous call (RAPL).
+// Returns -1 when unavailable (not root, or no powercap).
+func (s *Sensors) RaplW() float64 {
+	v, err := readInt(filepath.Join(raplDir, "energy_uj"))
+	if err != nil {
+		return -1
+	}
+	now, e := time.Now(), uint64(v)
+	prev, prevT := s.raplPrev, s.raplT
+	s.raplPrev, s.raplT = e, now
+	if prevT.IsZero() {
+		return -1
+	}
+	d := e - prev
+	if e < prev { // counter wrapped
+		d = s.raplMax - prev + e
+	}
+	return float64(d) / 1e6 / now.Sub(prevT).Seconds()
 }
 
 // TempC returns CPU Tctl in °C.

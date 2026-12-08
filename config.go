@@ -35,7 +35,7 @@ type Config struct {
 
 func DefaultConfig() Config {
 	return Config{
-		TDP: TDPConfig{Enabled: false, StapmW: 15, SlowW: 18, FastW: 22, TctlC: 90},
+		TDP: TDPConfig{Enabled: false, StapmW: 15, SlowW: 15, FastW: 15, TctlC: 90},
 		Fan: FanConfig{Mode: "auto", Fixed: 50, Curve: []Point{
 			{40, 0}, {50, 20}, {60, 35}, {70, 55}, {80, 80}, {90, 100},
 		}},
@@ -54,6 +54,9 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("power limits must be %d–%d W", minW, maxW)
 		}
 	}
+	// Boost limits below sustained make no sense to the SMU.
+	t.SlowW = max(t.SlowW, t.StapmW)
+	t.FastW = max(t.FastW, t.SlowW)
 	if t.TctlC < 60 || t.TctlC > 100 {
 		return errors.New("tctl must be 60–100 °C")
 	}

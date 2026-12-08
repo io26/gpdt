@@ -24,7 +24,8 @@ const histLen = 180 // seconds of history kept for the UI graphs
 
 type Sample struct {
 	T   float64 `json:"t"`   // °C
-	W   float64 `json:"w"`   // package W
+	W   float64 `json:"w"`   // socket power (PPT, what the limits control)
+	C   float64 `json:"c"`   // CPU package power (RAPL, what btop shows), -1 if n/a
 	Fan int     `json:"fan"` // %
 }
 
@@ -35,6 +36,7 @@ type Status struct {
 	FanError   string   `json:"fanError,omitempty"`
 	TempC      float64  `json:"tempC"`
 	PackageW   float64  `json:"packageW"`
+	RaplW      float64  `json:"raplW"`
 	RPM        int      `json:"rpm"`
 	FanPct     int      `json:"fanPct"` // -1 when EC controls the fan
 	TDPApplied string   `json:"tdpApplied,omitempty"`
@@ -117,14 +119,17 @@ func (d *Daemon) tickFan() {
 		d.mu.Unlock()
 	}
 
-	w := d.sens.PackageW()
+	w, c := d.sens.PackageW(), d.sens.RaplW()
+	if c >= 0 {
+		c = round1(c)
+	}
 	rpm := 0
 	if d.fan != nil {
 		rpm = d.fan.RPM()
 	}
 	d.mu.Lock()
-	d.st.TempC, d.st.PackageW, d.st.RPM, d.st.FanPct = round1(t), round1(w), rpm, pct
-	d.st.History = append(d.st.History, Sample{round1(t), round1(w), pct})
+	d.st.TempC, d.st.PackageW, d.st.RaplW, d.st.RPM, d.st.FanPct = round1(t), round1(w), c, rpm, pct
+	d.st.History = append(d.st.History, Sample{round1(t), round1(w), c, pct})
 	if len(d.st.History) > histLen {
 		d.st.History = d.st.History[len(d.st.History)-histLen:]
 	}

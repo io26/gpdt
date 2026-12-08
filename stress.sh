@@ -34,11 +34,17 @@ fi
 
 echo "loading $threads threads${dur:+ for ${dur}s} (Ctrl-C to stop)"
 start=$SECONDS
+rapl=/sys/class/powercap/intel-rapl:0/energy_uj
+e0=$(cat $rapl 2>/dev/null)
 while ((dur == 0 || SECONDS - start < dur)); do
 	t=$(($(<"$cpu/temp1_input") / 1000))
 	w=$(awk '{printf "%.1f", $1/1e6}' "$gpu/power1_input" 2>/dev/null || echo "?")
 	r=$( [[ -n $fan ]] && cat "$fan/fan1_input" || echo "?")
 	mhz=$(awk '/MHz/{s+=$4;n++} END{printf "%d", s/n}' /proc/cpuinfo)
-	printf '\r%4ds  %3d°C  %5s W  %4d MHz  fan %s rpm   ' $((SECONDS - start)) "$t" "$w" "$mhz" "$r"
+	printf '\r%4ds  %3d°C  socket %5s W  cpu-pkg %5s W  %4d MHz  fan %s rpm   ' \
+		$((SECONDS - start)) "$t" "$w" "${c:-n/a}" "$mhz" "$r"
 	sleep 1
+	if [[ -n $e0 ]]; then # RAPL (btop's number), root only
+		e1=$(<"$rapl") c=$(awk -v a="$e0" -v b="$e1" 'BEGIN{printf "%.1f", (b-a)/1e6}') e0=$e1
+	fi
 done
