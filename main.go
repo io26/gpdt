@@ -30,20 +30,22 @@ type Sample struct {
 	W   float64 `json:"w"`   // socket power (PPT, what the limits control)
 	C   float64 `json:"c"`   // CPU package power (RAPL, what btop shows), -1 if n/a
 	Fan int     `json:"fan"` // %
+	B   float64 `json:"b"`   // battery charge/discharge power, -1 without battery
 }
 
 type Status struct {
-	CPU        string   `json:"cpu"`
-	SMU        string   `json:"smu"`
-	TDPError   string   `json:"tdpError,omitempty"`
-	FanError   string   `json:"fanError,omitempty"`
-	TempC      float64  `json:"tempC"`
-	PackageW   float64  `json:"packageW"`
-	RaplW      float64  `json:"raplW"`
-	RPM        int      `json:"rpm"`
-	FanPct     int      `json:"fanPct"` // -1 when EC controls the fan
-	TDPApplied string   `json:"tdpApplied,omitempty"`
-	History    []Sample `json:"history"`
+	CPU        string        `json:"cpu"`
+	SMU        string        `json:"smu"`
+	TDPError   string        `json:"tdpError,omitempty"`
+	FanError   string        `json:"fanError,omitempty"`
+	TempC      float64       `json:"tempC"`
+	PackageW   float64       `json:"packageW"`
+	RaplW      float64       `json:"raplW"`
+	RPM        int           `json:"rpm"`
+	FanPct     int           `json:"fanPct"` // -1 when EC controls the fan
+	Battery    BatteryStatus `json:"battery"`
+	TDPApplied string        `json:"tdpApplied,omitempty"`
+	History    []Sample      `json:"history"`
 }
 
 type Daemon struct {
@@ -54,6 +56,7 @@ type Daemon struct {
 	smu     *SMU
 	fan     *Fan
 	sens    *Sensors
+	bat     Battery
 	smoothT float64
 	fanPct  int
 	fanMode string
@@ -130,9 +133,15 @@ func (d *Daemon) tickFan() {
 	if d.fan != nil {
 		rpm = d.fan.RPM()
 	}
+	bs := d.bat.Read()
+	bw := -1.0
+	if bs.Present {
+		bw = bs.W
+	}
 	d.mu.Lock()
 	d.st.TempC, d.st.PackageW, d.st.RaplW, d.st.RPM, d.st.FanPct = round1(t), round1(w), c, rpm, pct
-	d.st.History = append(d.st.History, Sample{round1(t), round1(w), c, pct})
+	d.st.Battery = bs
+	d.st.History = append(d.st.History, Sample{round1(t), round1(w), c, pct, bw})
 	if len(d.st.History) > histLen {
 		d.st.History = d.st.History[len(d.st.History)-histLen:]
 	}

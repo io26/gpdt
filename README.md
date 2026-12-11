@@ -4,6 +4,7 @@ Small daemon for the **GPD Win Mini 2025** (and other Rembrandt/Phoenix/Hawk/Str
 
 - **TDP**: sets STAPM (sustained), slow PPT, fast PPT and Tctl target through the SMU mailbox, the same way `ryzenadj` does. Limits are re-applied every 3 s because firmware (`amd_pmf`, AC plug events) resets them.
 - **Fan**: firmware auto, a fixed %, or a custom temperature→% curve, driven through the kernel `gpd_fan` hwmon driver. It ramps up right away and ramps down gently (2 %/s, smoothed Tctl). On exit the fan goes back to firmware auto.
+- **Battery**: charge %, charge/discharge power with a history graph, time to empty/full and health (hover), read from `/sys/class/power_supply`. Hidden on machines without a battery.
 
 ## Install
 

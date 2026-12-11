@@ -21,7 +21,9 @@ h1 b{color:var(--accent)}
 @media (max-width:760px){.grid{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:0 0 12px;display:flex;align-items:center;justify-content:space-between}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.stats.nobat{grid-template-columns:repeat(3,1fr)}
+@media (max-width:760px){.stats,.stats.nobat{grid-template-columns:1fr 1fr}}
 .stat .v{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
 .stat .v small{font-size:14px;color:var(--dim);font-weight:500;margin-left:2px}
 .stat .l{color:var(--dim);font-size:12px}
@@ -67,6 +69,7 @@ svg text{fill:var(--dim);font-size:10px}
   <div class="stats">
     <div class="card stat"><div class="l">CPU temperature</div><div class="v" id="sT">–<small>°C</small></div><canvas id="gT"></canvas></div>
     <div class="card stat"><div class="l">Socket power <span class="key" style="--c:#4f9cff"></span> · CPU pkg <span class="key" style="--c:#c792ea"></span></div><div class="v" id="sW">–<small>W</small></div><canvas id="gW"></canvas></div>
+    <div class="card stat" id="batCard" hidden><div class="l" id="bL">Battery</div><div class="v" id="sB">–<small>%</small></div><canvas id="gB"></canvas></div>
     <div class="card stat"><div class="l">Fan</div><div class="v" id="sF">–<small>rpm</small></div><canvas id="gF"></canvas></div>
   </div>
 
@@ -262,6 +265,19 @@ function spark(id, series, lo, hi, ref) {
     g.fillStyle = gr; g.fill();
   });
 }
+const hm = m => m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : m + "m";
+function renderBattery(b, h) {
+  const show = !!(b && b.present);
+  $("batCard").hidden = !show; $("batCard").parentElement.classList.toggle("nobat", !show);
+  if (!show) return;
+  const chg = b.status === "Charging", dis = b.status === "Discharging";
+  const state = chg ? "charging" : dis ? "on battery" : b.status === "Full" ? "full" : b.ac ? "plugged in" : (b.status || "").toLowerCase();
+  $("bL").textContent = "Battery · " + state + (b.minLeft >= 0 ? " · " + hm(b.minLeft) + (chg ? " to full" : " left") : "");
+  $("sB").innerHTML = b.pct + "<small>%" + (b.w > 0 ? " · " + (chg ? "+" : "−") + b.w.toFixed(1) + " W" : "") + "</small>";
+  $("sB").style.color = dis && b.pct <= 15 ? "var(--err)" : chg ? "var(--ok)" : "";
+  $("batCard").title = b.healthPct ? "Health " + b.healthPct + "% of design capacity" : "";
+  spark("gB", [[h.filter(x => x.b >= 0).map(x => x.b), chg ? "#3ecf8e" : "#f5c542"]], 0, 15);
+}
 async function poll() {
   try {
     const r = await fetch("api/state"); const s = await r.json();
@@ -283,6 +299,7 @@ async function poll() {
     if (h.some(x => x.c >= 0)) pw.push([h.filter(x => x.c >= 0).map(x => x.c), "#c792ea"]);
     spark("gW", pw, 0, 20, cfg.tdp.enabled ? cfg.tdp.stapmW : null);
     spark("gF", [[h.map(x => Math.max(0, x.fan)), "#3ecf8e"]], 0, 100);
+    renderBattery(st.battery, h);
     $("tdpErr").textContent = st.tdpError || "";
     $("tdpCard").title = st.tdpApplied ? "Last applied " + st.tdpApplied : "";
     $("fanErr").textContent = st.fanError || "";
